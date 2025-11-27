@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>共有家計簿 自動計算表</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f9;
+            color: #333;
+            margin: 0;
+            padding: 16px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+        h1 {
+            color: #1f2937;
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 10px;
+            margin-top: 0;
+            margin-bottom: 16px;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        h2 {
+            color: #1f2937;
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 6px;
+            margin-top: 16px;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+        }
+        h3 {
+            margin: 8px 0;
+            font-size: 0.95rem;
+            color: #111827;
+        }
+
+        .layout {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+        .input-section {
+            flex: 1;
+            padding: 18px;
+            background-color: #f9fafb;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+            position: sticky;
+            top: 10px;
+        }
+        .stats-section {
+            flex: 2;
+        }
+        .section-caption {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: 600;
+            color: #4b5563;
+            font-size: 0.9rem;
+        }
+        .form-group input[type="date"],
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group select {
+            width: 100%;
+            padding: 9px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 0.95rem;
+            background-color: #fff;
+        }
+        .form-group input::placeholder {
+            color: #9ca3af;
+        }
+        .radio-group {
+            display: flex;
+            gap: 16px;
+            font-size: 0.9rem;
+        }
+        .radio-group label {
+            font-weight: normal;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .submit-btn {
+            background-color: #3b82f6;
+            color: white;
+            padding: 11px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            width: 100%;
+            transition: background-color 0.25s, transform 0.05s;
+            font-weight: 700;
+            margin-top: 6px;
+        }
+        .submit-btn:hover {
+            background-color: #2563eb;
+        }
+        .submit-btn:active {
+            transform: scale(0.99);
+        }
+
+        .small-btn {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid #3b82f6;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            font-size: 0.8rem;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .small-btn:hover {
+            background-color: #dbeafe;
+        }
+        .small-btn.secondary {
+            border-color: #6b7280;
+            background-color: #f3f4f6;
+            color: #374151;
+        }
+        .small-btn.secondary:hover {
+            background-color: #e5e7eb;
+        }
+        .small-btn.danger {
+            border-color: #ef4444;
+            background-color: #fee2e2;
+            color: #b91c1c;
+        }
+        .small-btn.danger:hover {
+            background-color: #fecaca;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3,minmax(0,1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .stat-card {
+            padding: 14px 16px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        .stat-card h3 {
+            margin-top: 0;
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+        .stat-card p {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin: 0;
+        }
+        .income { background-color: #ecfdf5; color: #047857; }
+        .income p { color: #047857; }
+        .expense { background-color: #fef2f2; color: #b91c1c; }
+        .expense p { color: #b91c1c; }
+        .balance { background-color: #eff6ff; color: #1e40af; }
+        .balance p { color: #1e40af; }
+        #entryCount { display:block; margin-top:6px; }
+
+        .month-summary {
+            margin:10px 0 16px;
+            padding:10px 12px;
+            border-radius:10px;
+            background-color:#ecfeff;
+            border:1px solid #a5f3fc;
+            font-size:0.82rem;
+            color:#0e7490;
+        }
+
+        .category-stats {
+            padding:12px 12px 6px;
+            background-color:#f9fafb;
+            border-radius:10px;
+            margin-bottom:16px;
+            border:1px solid #e5e7eb;
+            box-sizing:border-box;
+        }
+        .category-item {
+            display:flex;
+            align-items:flex-start;
+            margin-bottom:10px;
+            gap:10px;
+            width:100%;
+        }
+        .category-icon {
+            width:30px;
+            height:30px;
+            border-radius:9999px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:#fff;
+            font-size:0.9rem;
+            flex-shrink:0;
+        }
+        .category-info {
+            flex:1 1 auto;
+            min-width:0;
+        }
+        .category-header {
+            display:flex;
+            flex-direction:column;
+            align-items:flex-start;
+            gap:2px;
+            font-size:0.8rem;
+            margin-bottom:4px;
+            width:100%;
+            box-sizing:border-box;
+        }
+        .category-name {
+            font-weight:600;
+            width:100%;
+            white-space:normal;
+            word-break:break-word;
+        }
+        .category-amount {
+            font-weight:700;
+            width:100%;
+            text-align:right;
+            white-space:nowrap;
+        }
+        .progress-bar {
+            background-color:#e5e7eb;
+            height:7px;
+            border-radius:9999px;
+            overflow:hidden;
+        }
+        .progress-fill {
+            height:100%;
+            border-radius:9999px;
+        }
+
+        .payer-stats {
+            display:flex;
+            gap:14px;
+            flex-wrap:wrap;
+            margin-bottom:12px;
+        }
+        .payer-item {
+            flex:1 1 calc(50% - 7px);
+            padding:12px;
+            border-radius:10px;
+            background-color:#fff;
+            box-shadow:0 1px 4px rgba(0,0,0,0.05);
+            display:flex;
+            flex-direction:column;
+            gap:4px;
+        }
+        .payer-name {
+            font-weight:600;
+            color:#4b5563;
+            font-size:0.85rem;
+        }
+        .payer-amount {
+            font-size:1.1rem;
+            font-weight:700;
+        }
+        .payer-amount.summary { color:#059669; }
+        .payer-amount.expense { color:#dc2626; }
+        .payer-badge {
+            display:inline-block;
+            padding:3px 7px;
+            border-radius:9999px;
+            font-size:0.75rem;
+            font-weight:600;
+        }
+        .payer-badge.you { background-color:#dbeafe; color:#1e40af; }
+        .payer-badge.partner { background-color:#fbcfe8; color:#be185d; }
+
+        .chart-wrapper {
+            display:flex;
+            flex-wrap:wrap;
+            gap:12px;
+            margin-top:8px;
+        }
+        .chart-block {
+            flex:1 1 260px;
+            padding:10px;
+            border-radius:10px;
+            border:1px solid #e5e7eb;
+            background-color:#f9fafb;
+        }
+        .chart-title {
+            font-size:0.85rem;
+            margin:0 0 6px;
+            color:#374151;
+        }
+        canvas { width:100%; max-width:100%; }
+
+        .favorites-section {
+            margin-top:18px;
+            padding-top:10px;
+            border-top:1px dashed #e5e7eb;
+        }
+
+        .entries-wrapper { margin-top:24px; }
+        .filter-header {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            gap:8px;
+            margin-bottom:10px;
+        }
+        #periodFilter {
+            padding:6px 10px;
+            border:1px solid #d1d5db;
+            border-radius:6px;
+            font-size:0.85rem;
+            background-color:#fff;
+        }
+        #tablePeriodLabel {
+            color:#6b7280;
+            font-size:0.8rem;
+        }
+        .entries-table {
+            width:100%;
+            border-collapse:collapse;
+            margin-top:6px;
+            font-size:0.85rem;
+        }
+        .entries-table th,
+        .entries-table td {
+            padding:9px 8px;
+            border-bottom:1px solid #e5e7eb;
+            text-align:left;
+        }
+        .entries-table th {
+            background-color:#f3f4f6;
+            font-weight:600;
+            color:#4b5563;
+            text-transform:uppercase;
+            font-size:0.75rem;
+        }
+        .entries-table tr:hover { background-color:#f9fafb; }
+        .amount-positive { color:#047857; font-weight:600; }
+        .amount-negative { color:#b91c1c; font-weight:600; }
+
+        .icon-btn {
+            background:none;
+            border:none;
+            cursor:pointer;
+            font-size:0.9rem;
+            transition:color 0.15s;
+        }
+        .icon-btn.edit { color:#60a5fa; }
+        .icon-btn.edit:hover { color:#2563eb; }
+        .icon-btn.delete { color:#ef4444; }
+        .icon-btn.delete:hover { color:#b91c1c; }
+
+        .empty-state {
+            text-align:center;
+            padding:28px 0;
+            color:#6b7280;
+            font-style:italic;
+            font-size:0.9rem;
+        }
+        .empty-state span {
+            display:block;
+            margin-top:6px;
+            font-size:0.8rem;
+        }
+
+        .backup-controls {
+            margin-top:18px;
+            padding-top:10px;
+            border-top:1px dashed #e5e7eb;
+        }
+
+        @media (max-width:900px){
+            body{ padding:10px; }
+            .layout{ flex-direction:column; }
+            .input-section{ position:static; }
+            .stats-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .payer-item{ flex:1 1 100%; }
+            .filter-header{ flex-direction:column; align-items:flex-start; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📒 共有家計簿 自動計算表</h1>
+
+    <div class="layout">
+        <div class="input-section">
+            <h2>📊 記録入力</h2>
+            <p class="section-caption">支出・収入を入力すると、月ごとの折半額と清算目安を自動で計算します。</p>
+
+            <form id="entryForm">
+                <div class="form-group">
+                    <label for="date">日付</label>
+                    <input type="date" id="date" required>
+                </div>
+
+                <div class="form-group">
+                    <label>種類</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="type" value="expense" checked> 支出</label>
+                        <label><input type="radio" name="type" value="income"> 収入</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="category">カテゴリ</label>
+                    <select id="category" required></select>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">詳細 (任意)</label>
+                    <input type="text" id="description" placeholder="例: スーパーでの食費">
+                </div>
+
+                <div class="form-group">
+                    <label for="amount">金額 (円)</label>
+                    <input type="number" id="amount" min="1" required>
+                </div>
+
+                <div class="form-group" id="paidByGroup">
+                    <label for="paidBy">支払者/収入源</label>
+                    <select id="paidBy" required>
+                        <option value="">選択してください</option>
+                        <option value="あなた">あなた</option>
+                        <option value="彼女">彼女</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="submit-btn">記録を追加</button>
+            </form>
+
+            <div class="favorites-section">
+                <h3>⭐ クイック入力（お気に入り）</h3>
+                <p class="section-caption">よく使うパターンを登録して、ワンタップで呼び出せます。</p>
+                <div class="form-group">
+                    <select id="favoriteSelect">
+                        <option value="">お気に入りを選択</option>
+                    </select>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="small-btn" id="applyFavoriteBtn">呼び出し</button>
+                    <button type="button" class="small-btn secondary" id="addFavoriteBtn">現在の入力を登録</button>
+                    <button type="button" class="small-btn danger" id="deleteFavoriteBtn">選択を削除</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <h2>📈 サマリー</h2>
+            <div class="stats-grid">
+                <div class="stat-card income">
+                    <h3>総収入（表示中の期間）</h3>
+                    <p id="totalIncome">¥0</p>
+                </div>
+                <div class="stat-card expense">
+                    <h3>総支出（表示中の期間）</h3>
+                    <p id="totalExpense">¥0</p>
+                </div>
+                <div class="stat-card balance" id="balanceCard">
+                    <h3>残高（収入－支出）</h3>
+                    <p id="balance">¥0</p>
+                    <span id="entryCount">0件</span>
+                </div>
+            </div>
+
+            <div id="monthSummary" class="month-summary" style="display:none;"></div>
+
+            <h2>🧑‍🤝‍👩 清算状況 (折半対象費用のみ)</h2>
+            <p class="section-caption">電気・ガス・水道・食費など「折半対象」に設定した費用だけで清算額を計算します。</p>
+
+            <div class="payer-stats">
+                <div class="payer-item">
+                    <span class="payer-name">あなたが支払った合計（全支出）</span>
+                    <span class="payer-amount" id="youTotal">¥0</span>
+                </div>
+                <div class="payer-item">
+                    <span class="payer-name">彼女が支払った合計（全支出）</span>
+                    <span class="payer-amount" id="partnerTotal">¥0</span>
+                </div>
+                <div class="payer-item">
+                    <span class="payer-name">折半費用の清算目安</span>
+                    <span class="payer-amount summary" id="difference">¥0</span>
+                </div>
+                <div class="payer-item">
+                    <span class="payer-name">総支出（2人分すべて）</span>
+                    <span class="payer-amount" id="perPerson">¥0</span>
+                </div>
+            </div>
+
+            <div id="settlementSummary"
+                 style="padding:10px 12px;margin-top:4px;border-radius:8px;font-size:0.8rem;
+                        background-color:#fff7ed;color:#c2410c;border:1px solid #fed7aa;font-weight:500;">
+                <i class="fas fa-handshake"></i> 清算目安: まだ記録がありません。
+            </div>
+
+            <h2>🏷️ 費用カテゴリ別内訳</h2>
+            <div class="category-stats" id="categoryStats"></div>
+
+            <h2>📊 グラフ</h2>
+            <div class="chart-wrapper">
+                <div class="chart-block">
+                    <h3 class="chart-title">カテゴリ別支出（表示中の期間）</h3>
+                    <canvas id="categoryChart" height="220"></canvas>
+                </div>
+                <div class="chart-block">
+                    <h3 class="chart-title">月ごとの総支出推移</h3>
+                    <canvas id="monthlyChart" height="220"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="entries-wrapper">
+        <div class="filter-header">
+            <h2>📜 記録一覧</h2>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <span id="tablePeriodLabel"></span>
+                <select id="periodFilter">
+                    <option value="all">全期間</option>
+                </select>
+                <button id="copyFixedBtn" type="button" class="small-btn secondary">先月の固定費をコピー</button>
+                <button id="deletePeriodBtn" type="button" class="small-btn danger">全期間を一括削除</button>
+            </div>
+        </div>
+
+        <table class="entries-table">
+            <thead>
+            <tr>
+                <th>日付</th>
+                <th>カテゴリ</th>
+                <th>詳細 / 負担種別</th>
+                <th style="text-align:right;">金額</th>
+                <th>支払者</th>
+                <th style="text-align:center;">操作</th>
+            </tr>
+            </thead>
+            <tbody id="entriesTable"></tbody>
+        </table>
+
+        <div class="backup-controls">
+            <h2>💾 データのバックアップ</h2>
+            <p class="section-caption">端末変更や万が一に備えて、データを保存・復元できます。（ローカルのみ）</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="small-btn" id="exportBtn">JSONを書き出す</button>
+                <button type="button" class="small-btn secondary" id="importBtn">JSONを読み込む</button>
+                <input type="file" id="importFile" accept="application/json" style="display:none;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let entries   = [];
+    let favorites = [];
+    let nextId    = 1;
+    let currentPeriod = 'all';
+
+    const STORAGE_KEY   = 'shared_kakeibo_entries_v2_clean';   // ★新しいキー（過去データは読み込まない）
+    const FAVORITES_KEY = 'shared_kakeibo_favorites_v1';
+
+    const fixedCostCategories = ['家賃','電気代','ガス代','水道代'];
+
+    // 予算は空（例の金額表示をなくす）
+    const monthlyBudgets = {};
+
+    const categories = [
+        { name:'給料',   icon:'fas fa-yen-sign',      color:'#059669', type:'income',  isShared:false },
+        { name:'家賃',   icon:'fas fa-home',          color:'#3b82f6', type:'expense', isShared:false },
+        { name:'電気代', icon:'fas fa-bolt',          color:'#eab308', type:'expense', isShared:true  },
+        { name:'ガス代', icon:'fas fa-fire',          color:'#f97316', type:'expense', isShared:true  },
+        { name:'水道代', icon:'fas fa-tint',          color:'#06b6d4', type:'expense', isShared:true  },
+        { name:'食費',   icon:'fas fa-shopping-cart', color:'#10b981', type:'expense', isShared:true  },
+        { name:'交通費', icon:'fas fa-car',           color:'#8b5cf6', type:'expense', isShared:true  },
+        { name:'娯楽費', icon:'fas fa-heart',         color:'#ec4899', type:'expense', isShared:true  },
+        { name:'雑費',   icon:'fas fa-box',           color:'#64748b', type:'expense', isShared:true  },
+        { name:'その他', icon:'fas fa-coffee',        color:'#6b7280', type:'expense', isShared:true  }
+    ];
+
+    function init(){
+        document.getElementById('date').value =
+            new Date().toISOString().split('T')[0];
+
+        loadFromStorage();
+        loadFavoritesFromStorage();
+
+        document.getElementById('entryForm').addEventListener('submit',addEntry);
+        document.getElementById('periodFilter').addEventListener('change',e=>{
+            currentPeriod = e.target.value;
+            updateDisplay();
+        });
+        document.getElementById('deletePeriodBtn').addEventListener('click',bulkDeleteCurrentPeriod);
+        document.getElementById('copyFixedBtn').addEventListener('click',copyFixedCostsFromPreviousMonth);
+
+        document.getElementById('addFavoriteBtn').addEventListener('click',addFavoriteFromForm);
+        document.getElementById('applyFavoriteBtn').addEventListener('click',applySelectedFavorite);
+        document.getElementById('deleteFavoriteBtn').addEventListener('click',deleteSelectedFavorite);
+
+        document.getElementById('exportBtn').addEventListener('click',exportData);
+        document.getElementById('importBtn').addEventListener('click',()=>document.getElementById('importFile').click());
+        document.getElementById('importFile').addEventListener('change',importDataFromFile);
+
+        document.querySelectorAll('input[name="type"]').forEach(r=>{
+            r.addEventListener('change',toggleFormFields);
+        });
+
+        toggleFormFields();
+        updateFavoritesUI();
+        updateFilterOptions();
+        updateDisplay();
+    }
+
+    function loadFromStorage(){
+        try{
+            const s = localStorage.getItem(STORAGE_KEY);
+            if(!s) return;
+            const parsed = JSON.parse(s);
+            if(Array.isArray(parsed)) entries = parsed;
+            else if(parsed && Array.isArray(parsed.entries)) entries = parsed.entries;
+            const maxId = entries.reduce((m,e)=>Math.max(m,e.id||0),0);
+            nextId = maxId + 1;
+        }catch(e){ console.error(e); }
+    }
+    function saveToStorage(){
+        try{
+            localStorage.setItem(STORAGE_KEY,JSON.stringify(entries));
+        }catch(e){ console.error(e); }
+    }
+
+    function loadFavoritesFromStorage(){
+        try{
+            const s = localStorage.getItem(FAVORITES_KEY);
+            if(!s) return;
+            const parsed = JSON.parse(s);
+            if(Array.isArray(parsed)) favorites = parsed;
+        }catch(e){ console.error(e); }
+    }
+    function saveFavoritesToStorage(){
+        try{
+            localStorage.setItem(FAVORITES_KEY,JSON.stringify(favorites));
+        }catch(e){ console.error(e); }
+    }
+
+    function getCategoryInfo(name){
+        return categories.find(c=>c.name===name) || categories.find(c=>c.name==='その他');
+    }
+    function formatCurrency(a){
+        return '¥' + Math.round(a).toLocaleString();
+    }
+
+    function getFilteredEntries(){
+        if(currentPeriod==='all') return entries.slice();
+        return entries.filter(e=>e.date && e.date.slice(0,7)===currentPeriod);
+    }
+    function getCurrentYearMonth(){
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+    }
+    function getPrevYearMonth(ym){
+        let [y,m] = ym.split('-').map(x=>parseInt(x,10));
+        m--; if(m===0){ y--; m=12; }
+        return y + '-' + String(m).padStart(2,'0');
+    }
+
+    function toggleFormFields(){
+        const type = document.querySelector('input[name="type"]:checked').value;
+        const sel = document.getElementById('category');
+        sel.innerHTML = '<option value="">選択してください</option>';
+        categories.filter(c=>c.type=== (type==='expense'?'expense':'income'))
+                  .forEach(c=>{
+                      const opt = document.createElement('option');
+                      opt.value = c.name;
+                      opt.textContent = c.name;
+                      sel.appendChild(opt);
+                  });
+        document.getElementById('paidByGroup').style.display =
+            (type==='expense') ? 'block' : 'none';
+    }
+
+    function addEntry(e){
+        e.preventDefault();
+
+        const date  = document.getElementById('date').value;
+        const type  = document.querySelector('input[name="type"]:checked').value;
+        const cat   = document.getElementById('category').value;
+        const desc  = document.getElementById('description').value.trim();
+        const aRaw  = document.getElementById('amount').value;
+        const amt   = parseFloat(aRaw);
+        const paidBy= document.getElementById('paidBy').value;
+
+        const catInfo = categories.find(c=>c.name===cat);
+
+        if(!date || !cat || isNaN(amt) || amt<=0 || (type==='expense' && !paidBy)){
+            alert('日付・カテゴリ・金額、および支出の場合は支払者を正しく入力してください。');
+            return;
+        }
+
+        const entry = {
+            id: nextId++,
+            date,
+            type,
+            category: cat,
+            description: desc,
+            amount: amt,
+            paidBy: type==='income' ? (paidBy || 'あなた') : paidBy,
+            isShared: type==='expense' ? (catInfo ? catInfo.isShared : false) : false
+        };
+
+        entries.push(entry);
+        saveToStorage();
+        updateFilterOptions();
+        updateDisplay();
+
+        e.target.reset();
+        document.getElementById('date').value =
+            new Date().toISOString().split('T')[0];
+        document.querySelector('input[name="type"][value="expense"]').checked = true;
+        toggleFormFields();
+    }
+
+    function updateFavoritesUI(){
+        const sel = document.getElementById('favoriteSelect');
+        if(!sel) return;
+        const current = sel.value;
+        sel.innerHTML = '<option value="">お気に入りを選択</option>';
+        favorites.forEach(f=>{
+            const opt = document.createElement('option');
+            opt.value = f.id;
+            opt.textContent = f.label;
+            sel.appendChild(opt);
+        });
+        if(favorites.some(f=>String(f.id)===current)) sel.value=current;
+    }
+
+    function addFavoriteFromForm(){
+        const type  = document.querySelector('input[name="type"]:checked').value;
+        const cat   = document.getElementById('category').value;
+        const desc  = document.getElementById('description').value.trim();
+        const aRaw  = document.getElementById('amount').value;
+        const amt   = parseFloat(aRaw);
+        const paidBy= document.getElementById('paidBy').value;
+
+        if(!cat || isNaN(amt) || amt<=0 || (type==='expense' && !paidBy)){
+            alert('カテゴリ・金額・支払者（支出の場合）を入力してから登録してください。');
+            return;
+        }
+
+        const defaultLabel = `${type==='expense'?'支出':'収入'}: ${cat} / ${desc || formatCurrency(amt)}`;
+        const label = prompt('お気に入りに表示する名前を入力してください。',defaultLabel);
+        if(!label) return;
+
+        favorites.push({
+            id: Date.now(),
+            label,
+            type,
+            category: cat,
+            description: desc,
+            amount: amt,
+            paidBy: paidBy || 'あなた'
+        });
+        saveFavoritesToStorage();
+        updateFavoritesUI();
+        alert('お気に入りに登録しました。');
+    }
+
+    function applySelectedFavorite(){
+        const sel = document.getElementById('favoriteSelect');
+        const id  = sel.value;
+        if(!id){ alert('お気に入りを選択してください。'); return; }
+        const fav = favorites.find(f=>String(f.id)===id);
+        if(!fav) return;
+
+        document.querySelectorAll('input[name="type"]').forEach(r=>{
+            r.checked = (r.value===fav.type);
+        });
+        toggleFormFields();
+
+        const catSel = document.getElementById('category');
+        if([...catSel.options].some(o=>o.value===fav.category)){
+            catSel.value = fav.category;
+        }
+        document.getElementById('description').value = fav.description || '';
+        document.getElementById('amount').value      = fav.amount;
+        if(fav.type==='expense'){
+            document.getElementById('paidBy').value = fav.paidBy || 'あなた';
+        }
+    }
+
+    function deleteSelectedFavorite(){
+        const sel = document.getElementById('favoriteSelect');
+        const id  = sel.value;
+        if(!id){ alert('削除するお気に入りを選択してください。'); return; }
+        const fav = favorites.find(f=>String(f.id)===id);
+        if(!fav) return;
+        if(!confirm(`「${fav.label}」をお気に入りから削除しますか？`)) return;
+        favorites = favorites.filter(f=>String(f.id)!==id);
+        saveFavoritesToStorage();
+        updateFavoritesUI();
+    }
+
+    function editAmount(id){
+        const entry = entries.find(e=>e.id===id);
+        if(!entry) return;
+        const n = prompt(`「${entry.category}」の金額を修正します。現在: ${formatCurrency(entry.amount)}`,entry.amount);
+        if(n===null) return;
+        const v = parseFloat(n);
+        if(isNaN(v) || v<=0){ alert('金額は正の数で入力してください。'); return; }
+        if(!confirm(`金額を ${formatCurrency(entry.amount)} から ${formatCurrency(v)} に修正しますか？`)) return;
+        entry.amount = v;
+        saveToStorage();
+        updateDisplay();
+    }
+    function deleteEntry(id){
+        if(!confirm('この記録を削除しますか？')) return;
+        entries = entries.filter(e=>e.id!==id);
+        saveToStorage();
+        updateFilterOptions();
+        updateDisplay();
+    }
+
+    function bulkDeleteCurrentPeriod(){
+        if(entries.length===0){ alert('削除する記録がありません。'); return; }
+        let msg;
+        if(currentPeriod==='all'){
+            msg = '全期間の記録をすべて削除します。本当によろしいですか？';
+        }else{
+            const jp = currentPeriod.replace('-','年') + '月';
+            msg = `${jp} の記録をすべて削除します。本当によろしいですか？`;
+        }
+        if(!confirm(msg)) return;
+
+        if(currentPeriod==='all') entries = [];
+        else entries = entries.filter(e=>!e.date || e.date.slice(0,7)!==currentPeriod);
+
+        saveToStorage();
+        updateFilterOptions();
+        updateDisplay();
+    }
+
+    function copyFixedCostsFromPreviousMonth(){
+        if(entries.length===0){
+            alert('まだ記録がないため、コピーできる固定費がありません。');
+            return;
+        }
+        const destYm = (currentPeriod==='all') ? getCurrentYearMonth() : currentPeriod;
+        const srcYm  = getPrevYearMonth(destYm);
+
+        const srcEntries = entries.filter(e=>
+            e.date &&
+            e.date.slice(0,7)===srcYm &&
+            e.type==='expense' &&
+            fixedCostCategories.includes(e.category)
+        );
+        if(srcEntries.length===0){
+            alert(`${srcYm.replace('-','年')}月の固定費（家賃・電気・ガス・水道）が見つかりませんでした。`);
+            return;
+        }
+
+        const jpSrc  = srcYm.replace('-','年') + '月';
+        const jpDest = destYm.replace('-','年') + '月';
+        if(!confirm(`${jpSrc} の固定費を ${jpDest} にコピーしますか？`)) return;
+
+        srcEntries.forEach(e=>{
+            const day = e.date ? e.date.slice(8,10) : '01';
+            entries.push({
+                ...e,
+                id: nextId++,
+                date: `${destYm}-${day}`
+            });
+        });
+
+        saveToStorage();
+        updateFilterOptions();
+        currentPeriod = destYm;
+        document.getElementById('periodFilter').value = destYm;
+        updateDisplay();
+        alert(`${jpSrc} の固定費を ${jpDest} にコピーしました。`);
+    }
+
+    function exportData(){
+        const data = { version:1, exportedAt:new Date().toISOString(), entries, favorites };
+        const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+        const url  = URL.createObjectURL(blob);
+        const a    = document.createElement('a');
+        a.href = url;
+        a.download = `shared-kakeibo-backup-${new Date().toISOString().slice(0,10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    function importDataFromFile(e){
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = ev=>{
+            try{
+                const data = JSON.parse(ev.target.result);
+                if(Array.isArray(data)){ entries = data; favorites=[]; }
+                else if(data && Array.isArray(data.entries)){
+                    entries   = data.entries;
+                    favorites = Array.isArray(data.favorites)?data.favorites:[];
+                }else{
+                    alert('不正なバックアップファイルです。');
+                    return;
+                }
+                const maxId = entries.reduce((m,e)=>Math.max(m,e.id||0),0);
+                nextId = maxId + 1;
+                saveToStorage();
+                saveFavoritesToStorage();
+                updateFavoritesUI();
+                updateFilterOptions();
+                updateDisplay();
+                alert('バックアップデータを読み込みました。');
+            }catch(err){
+                console.error(err);
+                alert('バックアップの読み込みに失敗しました。');
+            }finally{
+                e.target.value='';
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    function updateDisplay(){
+        const filtered = getFilteredEntries();
+        updateStats(filtered);
+        updateCategoryStats(filtered);
+        updatePayerStats(filtered);
+        updateMonthSummary(filtered);
+        updateTable(filtered);
+        updatePeriodLabel();
+        updateFilterOptions();
+        drawCategoryChart(filtered);
+        drawMonthlyChart(entries);
+    }
+
+    function updateStats(data){
+        const totalInc = data.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount,0);
+        const totalExp = data.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount,0);
+        const balance  = totalInc - totalExp;
+        document.getElementById('totalIncome').textContent = formatCurrency(totalInc);
+        document.getElementById('totalExpense').textContent = formatCurrency(totalExp);
+        document.getElementById('balance').textContent      = formatCurrency(balance);
+        document.getElementById('entryCount').textContent   = data.length + '件';
+        document.getElementById('balanceCard').className =
+            balance>=0 ? 'stat-card balance' : 'stat-card expense';
+    }
+
+    function updateMonthSummary(data){
+        const box = document.getElementById('monthSummary');
+        if(currentPeriod==='all'){
+            box.style.display='none';
+            box.innerHTML='';
+            return;
+        }
+        const incs = data.filter(e=>e.type==='income');
+        const exps = data.filter(e=>e.type==='expense');
+        const totalInc = incs.reduce((s,e)=>s+e.amount,0);
+        const totalExp = exps.reduce((s,e)=>s+e.amount,0);
+
+        const shared = exps.filter(e=>e.isShared);
+        const totalShared = shared.reduce((s,e)=>s+e.amount,0);
+        const perPerson = totalShared>0 ? totalShared/2 : 0;
+        const youShared = shared.filter(e=>e.paidBy==='あなた').reduce((s,e)=>s+e.amount,0);
+        const settle = youShared - perPerson;
+
+        const ymText = currentPeriod.replace('-','年')+'月';
+        const settleText =
+            settle>0 ? `彼女から <strong>${formatCurrency(settle)}</strong> を受け取ると均等になります。`
+            : settle<0 ? `彼女に <strong>${formatCurrency(Math.abs(settle))}</strong> を支払うと均等になります。`
+            : '折半対象の清算は不要です。';
+
+        box.style.display='block';
+        box.innerHTML = `
+            <strong>${ymText}の家計サマリー</strong><br>
+            ・総収入: <strong>${formatCurrency(totalInc)}</strong><br>
+            ・総支出: <strong>${formatCurrency(totalExp)}</strong><br>
+            ・折半対象の支出合計: <strong>${formatCurrency(totalShared)}</strong><br>
+            ・1人あたり折半負担: <strong>${formatCurrency(perPerson)}</strong><br>
+            ・清算目安: ${settleText}
+        `;
+    }
+
+    function updateCategoryStats(data){
+        const box = document.getElementById('categoryStats');
+        const exps = data.filter(e=>e.type==='expense');
+        const totalExp = exps.reduce((s,e)=>s+e.amount,0);
+        const hasMonth = currentPeriod!=='all';
+
+        const list = categories.filter(c=>c.type==='expense').map(cat=>{
+            const total = exps.filter(e=>e.category===cat.name)
+                              .reduce((s,e)=>s+e.amount,0);
+            let budgetInfo = '';
+            const budget = monthlyBudgets[cat.name];
+            let rate  = totalExp>0 ? total/totalExp*100 : 0;
+            let color = cat.color;
+
+            if(budget && hasMonth){
+                rate  = total/budget * 100;
+                const over = total>budget;
+                color = over ? '#dc2626' : cat.color;
+                budgetInfo = ''; // 予算表示なし
+            }
+            return {...cat,total,rate,color,budgetInfo};
+        }).filter(c=>c.total>0)
+          .sort((a,b)=>b.total-a.total);
+
+        if(list.length===0){
+            box.innerHTML = '<div class="empty-state">支出の記録がありません。</div>';
+            return;
+        }
+
+        box.innerHTML = list.map(c=>{
+            const w = Math.min(c.rate,100);
+            const badge = c.isShared
+                ? '<span style="color:#6b7280;font-size:0.75rem;">(折半)</span>'
+                : '<span style="color:#9ca3af;font-size:0.75rem;">(個人)</span>';
+            return `
+                <div class="category-item">
+                    <div class="category-icon" style="background-color:${c.color}">
+                        <i class="${c.icon}"></i>
+                    </div>
+                    <div class="category-info">
+                        <div class="category-header">
+                            <span class="category-name">${c.name} ${badge}</span>
+                            <span class="category-amount">${formatCurrency(c.total)}</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width:${w}%;background-color:${c.color}"></div>
+                        </div>
+                        ${c.budgetInfo || ''}
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function updatePayerStats(data){
+        const exps = data.filter(e=>e.type==='expense');
+        const youExp = exps.filter(e=>e.paidBy==='あなた').reduce((s,e)=>s+e.amount,0);
+        const herExp = exps.filter(e=>e.paidBy==='彼女').reduce((s,e)=>s+e.amount,0);
+        document.getElementById('youTotal').textContent     = formatCurrency(youExp);
+        document.getElementById('partnerTotal').textContent = formatCurrency(herExp);
+
+        const shared = exps.filter(e=>e.isShared);
+        const totalShared = shared.reduce((s,e)=>s+e.amount,0);
+        const perPerson = totalShared>0 ? totalShared/2 : 0;
+        const youShared = shared.filter(e=>e.paidBy==='あなた').reduce((s,e)=>s+e.amount,0);
+        const settle    = youShared - perPerson;
+
+        const totalExp  = youExp + herExp;
+        document.getElementById('perPerson').textContent = formatCurrency(totalExp);
+
+        const diffEl = document.getElementById('difference');
+        diffEl.textContent = (settle>=0?'+':'') + formatCurrency(settle);
+        diffEl.className   = 'payer-amount ' + (settle>=0?'summary':'expense');
+
+        const text =
+            settle>0 ? `彼女から <strong>${formatCurrency(settle)}</strong> を受け取ります。`
+          : settle<0 ? `彼女に <strong>${formatCurrency(Math.abs(settle))}</strong> を支払います。`
+          : '精算は不要です。';
+        document.getElementById('settlementSummary').innerHTML =
+            `<i class="fas fa-handshake"></i> 清算目安: ${text}`;
+    }
+
+    function updateTable(data){
+        const tbody = document.getElementById('entriesTable');
+        if(data.length===0){
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="empty-state">
+                        この期間には記録がありません。
+                        <span>左側のフォームから新しい記録を追加してください。</span>
+                    </td>
+                </tr>`;
+            return;
+        }
+        const sorted = data.slice().sort((a,b)=>a.date<b.date?1:-1);
+        tbody.innerHTML = sorted.map(e=>{
+            const info = getCategoryInfo(e.category);
+            const sign = e.type==='income' ? '+' : '-';
+            const isExp = e.type==='expense';
+            const label = isExp && e.isShared ? '折半' : '個人費';
+            const style = isExp && e.isShared
+                ? 'background-color:#fef08a;color:#a16207;'
+                : 'background-color:#e5e7eb;color:#4b5563;';
+            return `
+                <tr>
+                    <td>${e.date}</td>
+                    <td>
+                        <div style="display:flex;align-items:center;">
+                            <div class="category-icon"
+                                 style="background-color:${info.color};width:22px;height:22px;margin-right:6px;">
+                                <i class="${info.icon}" style="font-size:0.7rem;"></i>
+                            </div>
+                            ${e.category}
+                        </div>
+                    </td>
+                    <td>
+                        ${e.description || '-'}
+                        ${isExp ? `<span style="margin-left:8px;padding:2px 6px;border-radius:9999px;
+                                            font-size:0.7rem;font-weight:600;${style}">${label}</span>` : ''}
+                    </td>
+                    <td style="text-align:right;" class="${e.type==='income'?'amount-positive':'amount-negative'}">
+                        <button class="icon-btn edit" onclick="editAmount(${e.id})" title="金額を修正">
+                            <i class="fas fa-pen"></i>
+                        </button>
+                        ${sign}${formatCurrency(e.amount)}
+                    </td>
+                    <td>
+                        <span class="payer-badge ${e.paidBy==='あなた'?'you':'partner'}">${e.paidBy}</span>
+                    </td>
+                    <td style="text-align:center;">
+                        <button class="icon-btn delete" onclick="deleteEntry(${e.id})" title="削除">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function updateFilterOptions(){
+        const sel = document.getElementById('periodFilter');
+        const current = sel.value;
+        sel.innerHTML = '<option value="all">全期間</option>';
+        const set = new Set(entries.filter(e=>e.date).map(e=>e.date.slice(0,7)));
+        const months = Array.from(set).sort().reverse();
+        months.forEach(ym=>{
+            const opt = document.createElement('option');
+            opt.value = ym;
+            opt.textContent = ym.replace('-','年') + '月';
+            sel.appendChild(opt);
+        });
+        if(set.has(current)){
+            sel.value = current;
+            currentPeriod = current;
+        }else{
+            sel.value = 'all';
+            currentPeriod = 'all';
+        }
+    }
+
+    function updatePeriodLabel(){
+        const label = document.getElementById('tablePeriodLabel');
+        const delBtn= document.getElementById('deletePeriodBtn');
+        if(currentPeriod==='all'){
+            label.textContent = '（全期間を表示中）';
+            delBtn.textContent= '全期間を一括削除';
+        }else{
+            const jp = currentPeriod.replace('-','年')+'月';
+            label.textContent = `（${jp}の記録を表示中）`;
+            delBtn.textContent= 'この月の記録を一括削除';
+        }
+    }
+
+    function setupCanvasForHiDPI(canvas,heightPx){
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width  = rect.width * dpr;
+        canvas.height = heightPx * dpr;
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+        return {ctx,width:rect.width,height:heightPx};
+    }
+
+    function drawCategoryChart(data){
+        const canvas = document.getElementById('categoryChart');
+        if(!canvas) return;
+        const {ctx,width,height} = setupCanvasForHiDPI(canvas,220);
+        ctx.clearRect(0,0,width,height);
+        ctx.font = '11px system-ui';
+
+        const exps = data.filter(e=>e.type==='expense');
+        if(exps.length===0){
+            ctx.fillStyle='#9ca3af';
+            ctx.textAlign='center';
+            ctx.fillText('データがありません',width/2,height/2);
+            return;
+        }
+
+        const totals = new Map();
+        exps.forEach(e=>{
+            totals.set(e.category,(totals.get(e.category)||0)+e.amount);
+        });
+        const arr = Array.from(totals.entries())
+                         .sort((a,b)=>b[1]-a[1])
+                         .slice(0,8);
+
+        const labels = arr.map(([k])=>k);
+        const values = arr.map(([,v])=>v);
+        const maxVal = Math.max(...values);
+
+        const margin = {top:10,right:10,bottom:10,left:70};
+        const chartH = height - margin.top - margin.bottom;
+        const barAreaW = width - margin.left - margin.right;
+        const barH = Math.min(22, chartH/labels.length - 6);
+
+        ctx.textAlign='right';
+        ctx.textBaseline='middle';
+
+        labels.forEach((label,i)=>{
+            const y = margin.top + i*(barH+8) + barH/2;
+            const v = values[i];
+            const rate = maxVal>0 ? v/maxVal : 0;
+            const w = barAreaW * rate;
+
+            ctx.fillStyle='#4b5563';
+            ctx.fillText(label,margin.left-6,y);
+
+            const info = getCategoryInfo(label);
+            ctx.fillStyle = info.color;
+            ctx.beginPath();
+            if(ctx.roundRect) ctx.roundRect(margin.left,y-barH/2,w,barH,4);
+            else ctx.rect(margin.left,y-barH/2,w,barH);
+            ctx.fill();
+
+            ctx.fillStyle='#111827';
+            ctx.textAlign='left';
+            ctx.fillText(formatCurrency(v),margin.left+w+6,y);
+            ctx.textAlign='right';
+        });
+    }
+
+    function drawMonthlyChart(all){
+        const canvas = document.getElementById('monthlyChart');
+        if(!canvas) return;
+        const {ctx,width,height} = setupCanvasForHiDPI(canvas,220);
+        ctx.clearRect(0,0,width,height);
+        ctx.font='11px system-ui';
+
+        const exps = all.filter(e=>e.type==='expense' && e.date);
+        if(exps.length===0){
+            ctx.fillStyle='#9ca3af';
+            ctx.textAlign='center';
+            ctx.fillText('データがありません',width/2,height/2);
+            return;
+        }
+
+        const totals = new Map();
+        exps.forEach(e=>{
+            const ym = e.date.slice(0,7);
+            totals.set(ym,(totals.get(ym)||0)+e.amount);
+        });
+        const months = Array.from(totals.keys()).sort();
+        const values = months.map(m=>totals.get(m));
+        const maxVal = Math.max(...values);
+
+        const margin = {top:16,right:12,bottom:30,left:50};
+        const chartW = width - margin.left - margin.right;
+        const chartH = height - margin.top - margin.bottom;
+
+        ctx.strokeStyle='#d1d5db';
+        ctx.lineWidth=1;
+        ctx.beginPath();
+        ctx.moveTo(margin.left,margin.top);
+        ctx.lineTo(margin.left,margin.top+chartH);
+        ctx.lineTo(margin.left+chartW,margin.top+chartH);
+        ctx.stroke();
+
+        if(months.length===1){
+            const x = margin.left + chartW/2;
+            const y = margin.top + chartH * (1 - values[0]/maxVal);
+            ctx.fillStyle='#3b82f6';
+            ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fill();
+            ctx.fillStyle='#111827';
+            ctx.textAlign='center';
+            ctx.fillText(formatCurrency(values[0]),x,y-8);
+            ctx.fillStyle='#4b5563';
+            ctx.fillText(months[0].replace('-','/'),x,margin.top+chartH+18);
+            return;
+        }
+
+        const stepX = chartW / (months.length-1 || 1);
+        ctx.strokeStyle='#3b82f6';
+        ctx.lineWidth=2;
+        ctx.beginPath();
+        months.forEach((m,i)=>{
+            const v = values[i];
+            const x = margin.left + stepX*i;
+            const ratio = maxVal>0 ? v/maxVal : 0;
+            const y = margin.top + chartH*(1-ratio);
+            if(i===0) ctx.moveTo(x,y);
+            else ctx.lineTo(x,y);
+        });
+        ctx.stroke();
+
+        months.forEach((m,i)=>{
+            const v = values[i];
+            const x = margin.left + stepX*i;
+            const ratio = maxVal>0 ? v/maxVal : 0;
+            const y = margin.top + chartH*(1-ratio);
+            ctx.fillStyle='#3b82f6';
+            ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+            ctx.fillStyle='#111827';
+            ctx.textAlign='center';
+            ctx.fillText(formatCurrency(v),x,y-6);
+            ctx.fillStyle='#4b5563';
+            ctx.fillText(m.replace('-','/'),x,margin.top+chartH+18);
+        });
+
+        const midVal = maxVal/2;
+        const midY = margin.top + chartH*0.5;
+        ctx.strokeStyle='#e5e7eb';
+        ctx.setLineDash([4,4]);
+        ctx.beginPath();
+        ctx.moveTo(margin.left,midY);
+        ctx.lineTo(margin.left+chartW,midY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle='#6b7280';
+        ctx.textAlign='right';
+        ctx.fillText(formatCurrency(midVal),margin.left-4,midY+3);
+    }
+
+    init();
+</script>
+</body>
+</html>
